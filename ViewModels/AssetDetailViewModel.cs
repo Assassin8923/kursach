@@ -75,8 +75,20 @@ namespace DigitalAssetManager.ViewModels
             if (!CanSave())
                 return;
 
-            if (_isNew)
+            int quantityToAdd = _isNew ? _asset.Quantity : 1;
+            if (quantityToAdd <= 0) quantityToAdd = 1;
+
+            var existing = DataStore.FindExistingAsset(_asset.Name, _asset.Brand);
+            if (existing != null)
+            {
+                existing.Quantity += quantityToAdd;
+                DataStore.SaveData();
+            }
+            else
+            {
+                if (_asset.Quantity <= 0) _asset.Quantity = 1;
                 DataStore.AddAsset(_asset);
+            }
 
             Saved?.Invoke(this, EventArgs.Empty);
         }

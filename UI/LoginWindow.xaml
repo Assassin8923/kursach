@@ -1,0 +1,83 @@
+<Window x:Class="DigitalAssetManager.UI.LoginWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Вхід до системи"
+        Height="450" Width="420"
+        WindowStartupLocation="CenterScreen"
+        ResizeMode="CanMinimize"
+        Background="{DynamicResource BackgroundBrush}">
+    <Grid Margin="30">
+        <StackPanel VerticalAlignment="Center">
+            <TextBlock Text="Менеджер активів брендів"
+                       FontSize="20" FontWeight="Bold"
+                       Foreground="{DynamicResource TextPrimaryBrush}"
+                       HorizontalAlignment="Center"
+                       Margin="0,0,0,4" />
+            <TextBlock x:Name="ModeTitle"
+                       Text="Авторизація"
+                       FontSize="14"
+                       Foreground="{DynamicResource TextSecondaryBrush}"
+                       HorizontalAlignment="Center"
+                       Margin="0,0,0,20" />
+
+            <TextBlock Text="Логін:" Style="{DynamicResource LabelStyle}" />
+            <TextBox x:Name="UsernameBox"
+                     Style="{DynamicResource TextBoxStyle}"
+                     Margin="0,0,0,10" />
+
+            <TextBlock Text="Пароль:" Style="{DynamicResource LabelStyle}" />
+            <PasswordBox x:Name="PasswordBox"
+                         FontSize="14" Padding="10,8"
+                         BorderThickness="1"
+                         BorderBrush="{DynamicResource BorderBrush}"
+                         Background="{DynamicResource SurfaceBrush}"
+                         Foreground="{DynamicResource TextPrimaryBrush}"
+                         Margin="0,0,0,10"
+                         KeyDown="PasswordBox_KeyDown" />
+
+            <StackPanel x:Name="RegisterPanel" Visibility="Collapsed">
+                <TextBlock Text="Підтвердіть пароль:" Style="{DynamicResource LabelStyle}" />
+                <PasswordBox x:Name="ConfirmPasswordBox"
+                             FontSize="14" Padding="10,8"
+                             BorderThickness="1"
+                             BorderBrush="{DynamicResource BorderBrush}"
+                             Background="{DynamicResource SurfaceBrush}"
+                             Foreground="{DynamicResource TextPrimaryBrush}"
+                             Margin="0,0,0,10" />
+            </StackPanel>
+
+            <TextBlock x:Name="ErrorText"
+                       Foreground="{DynamicResource ValidationErrorBrush}"
+                       FontSize="12"
+                       Margin="0,0,0,10"
+                       Visibility="Collapsed"
+                       TextWrapping="Wrap" />
+
+            <Button x:Name="ActionBtn"
+                    Content="Увійти"
+                    Style="{DynamicResource PrimaryButtonStyle}"
+                    Height="38"
+                    Click="ActionBtn_Click" />
+
+            <Button x:Name="ToggleModeBtn"
+                    Content="Немає обліковки? Зареєструватись"
+                    Style="{DynamicResource SecondaryButtonStyle}"
+                    Height="34"
+                    FontSize="12"
+                    Margin="0,8,0,0"
+                    Click="ToggleModeBtn_Click" />
+
+            <Separator Margin="0,12" />
+
+            <TextBlock Text="Тестові обліковки:"
+                       FontSize="11"
+                       Foreground="{DynamicResource TextSecondaryBrush}"
+                       HorizontalAlignment="Center" />
+            <TextBlock Text="admin / admin123 (Admin)   |   user / user123 (User)"
+                       FontSize="11"
+                       Foreground="{DynamicResource TextSecondaryBrush}"
+                       HorizontalAlignment="Center"
+                       TextWrapping="Wrap" />
+        </StackPanel>
+    </Grid>
+</Window>

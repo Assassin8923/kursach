@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows.Input;
+using DigitalAssetManager.Logic;
 using DigitalAssetManager.Models;
 
 namespace DigitalAssetManager.ViewModels
@@ -20,8 +21,11 @@ namespace DigitalAssetManager.ViewModels
         private CategoryFilterItem? _selectedCategoryFilter;
         private string? _sortColumn;
         private bool _sortAscending;
-        private readonly RelayCommand _editCommand;
-        private readonly RelayCommand _deleteCommand;
+        private string _fuzzySuggestion = string.Empty;
+        private string _minPrice = string.Empty;
+        private string _maxPrice = string.Empty;
+        private string _minQuantity = string.Empty;
+        private string _maxQuantity = string.Empty;
 
         public ObservableCollection<AssetCategory> Categories => DataStore.Categories;
         public ObservableCollection<CategoryFilterItem> CategoryFilters { get; } = new();
@@ -38,8 +42,7 @@ namespace DigitalAssetManager.ViewModels
             set
             {
                 SetProperty(ref _selectedAsset, value);
-                _editCommand.OnCanExecuteChanged();
-                _deleteCommand.OnCanExecuteChanged();
+                ((RelayCommand)SellCommand).OnCanExecuteChanged();
             }
         }
 
@@ -53,6 +56,12 @@ namespace DigitalAssetManager.ViewModels
             }
         }
 
+        public string FuzzySuggestion
+        {
+            get => _fuzzySuggestion;
+            set => SetProperty(ref _fuzzySuggestion, value);
+        }
+
         public CategoryFilterItem? SelectedCategoryFilter
         {
             get => _selectedCategoryFilter;
@@ -63,56 +72,81 @@ namespace DigitalAssetManager.ViewModels
             }
         }
 
-        public ICommand AddCommand { get; }
-        public ICommand EditCommand => _editCommand;
-        public ICommand DeleteCommand => _deleteCommand;
+        public string MinPrice
+        {
+            get => _minPrice;
+            set
+            {
+                SetProperty(ref _minPrice, value);
+                ApplyFilters();
+            }
+        }
+
+        public string MaxPrice
+        {
+            get => _maxPrice;
+            set
+            {
+                SetProperty(ref _maxPrice, value);
+                ApplyFilters();
+            }
+        }
+
+        public string MinQuantity
+        {
+            get => _minQuantity;
+            set
+            {
+                SetProperty(ref _minQuantity, value);
+                ApplyFilters();
+            }
+        }
+
+        public string MaxQuantity
+        {
+            get => _maxQuantity;
+            set
+            {
+                SetProperty(ref _maxQuantity, value);
+                ApplyFilters();
+            }
+        }
+
+        public ICommand BuyCommand { get; }
+        public ICommand SellCommand { get; }
         public ICommand RefreshCommand { get; }
         public ICommand SortCommand { get; }
         public ICommand ToggleFavoriteCommand { get; }
 
-        public event EventHandler<BrandAsset>? AssetAddedRequested;
-        public event EventHandler<BrandAsset>? AssetEditedRequested;
+        public event EventHandler<BrandAsset>? BuyRequested;
+        public event Action<BrandAsset>? SellRequested;
 
         public AssetListViewModel()
         {
             _assets = DataStore.Assets;
             _filteredAssets = new ObservableCollection<BrandAsset>(_assets);
-
             BuildCategoryFilters();
 
-            AddCommand = new RelayCommand(_ =>
+            BuyCommand = new RelayCommand(_ =>
             {
                 var asset = new BrandAsset();
-                AssetAddedRequested?.Invoke(this, asset);
+                BuyRequested?.Invoke(this, asset);
             });
-            _editCommand = new RelayCommand(_ =>
+            SellCommand = new RelayCommand(_ =>
             {
                 if (_selectedAsset != null)
-                    AssetEditedRequested?.Invoke(this, _selectedAsset);
-            }, _ => _selectedAsset != null);
-            _deleteCommand = new RelayCommand(_ =>
-            {
-                if (_selectedAsset != null)
-                {
-                    var result = System.Windows.MessageBox.Show(
-                        "Are you sure you want to delete this asset?",
-                        "Confirm Delete",
-                        System.Windows.MessageBoxButton.YesNo,
-                        System.Windows.MessageBoxImage.Warning);
-                    if (result == System.Windows.MessageBoxResult.Yes)
-                    {
-                        DataStore.RemoveAsset(_selectedAsset);
-                        SelectedAsset = null;
-                        ApplyFilters();
-                    }
-                }
+                    SellRequested?.Invoke(_selectedAsset);
             }, _ => _selectedAsset != null);
             RefreshCommand = new RelayCommand(_ => ApplyFilters());
             SortCommand = new RelayCommand(OnSort);
             ToggleFavoriteCommand = new RelayCommand(parameter =>
             {
                 if (parameter is BrandAsset asset)
+                {
                     asset.IsFavorite = !asset.IsFavorite;
+                    LogService.LogAction(AuthService.CurrentUser?.Username ?? "?",
+                        $"Змінено статус \"Обране\" для {asset.Name}");
+                }
             });
 
             DataStore.Assets.CollectionChanged += (_, _) => ApplyFilters();
@@ -121,7 +155,7 @@ namespace DigitalAssetManager.ViewModels
         private void BuildCategoryFilters()
         {
             CategoryFilters.Clear();
-            CategoryFilters.Add(new CategoryFilterItem { Id = 0, DisplayName = "All Categories" });
+            CategoryFilters.Add(new CategoryFilterItem { Id = 0, DisplayName = "Всі категорії" });
             foreach (var cat in DataStore.Categories)
                 CategoryFilters.Add(new CategoryFilterItem { Id = cat.Id, DisplayName = cat.Name });
             _selectedCategoryFilter = CategoryFilters.FirstOrDefault();
@@ -138,26 +172,45 @@ namespace DigitalAssetManager.ViewModels
                     a.Name.ToLower().Contains(search) ||
                     a.Brand.ToLower().Contains(search) ||
                     (a.ModelName?.ToLower().Contains(search) ?? false));
+
+                var suggestion = SearchService.SuggestCorrection(_assets.ToList(), _searchText);
+                FuzzySuggestion = suggestion != null && !suggestion.ToLower().Equals(_searchText.ToLower())
+                    ? $"Можливо, ви мали на увазі: {suggestion}?"
+                    : string.Empty;
+            }
+            else
+            {
+                FuzzySuggestion = string.Empty;
             }
 
             if (_selectedCategoryFilter != null && _selectedCategoryFilter.Id > 0)
                 filtered = filtered.Where(a => a.CategoryId == _selectedCategoryFilter.Id);
 
+            if (decimal.TryParse(_minPrice, out var minP))
+                filtered = filtered.Where(a => a.Price >= minP);
+            if (decimal.TryParse(_maxPrice, out var maxP))
+                filtered = filtered.Where(a => a.Price <= maxP);
+            if (int.TryParse(_minQuantity, out var minQ))
+                filtered = filtered.Where(a => a.Quantity >= minQ);
+            if (int.TryParse(_maxQuantity, out var maxQ))
+                filtered = filtered.Where(a => a.Quantity <= maxQ);
+
             if (!string.IsNullOrEmpty(_sortColumn))
             {
-                filtered = _sortColumn switch
-                {
-                    "Name" => _sortAscending ? filtered.OrderBy(a => a.Name) : filtered.OrderByDescending(a => a.Name),
-                    "Brand" => _sortAscending ? filtered.OrderBy(a => a.Brand) : filtered.OrderByDescending(a => a.Brand),
-                    "Price" => _sortAscending ? filtered.OrderBy(a => a.Price) : filtered.OrderByDescending(a => a.Price),
-                    "Quantity" => _sortAscending ? filtered.OrderBy(a => a.Quantity) : filtered.OrderByDescending(a => a.Quantity),
-                    _ => filtered.OrderByDescending(a => a.PurchaseDate)
-                };
+                var sorted = SortService.MergeSort(
+                    filtered.ToList(),
+                    _sortColumn, _sortAscending,
+                    "Price", true);
+                FilteredAssets = new ObservableCollection<BrandAsset>(sorted);
             }
             else
-                filtered = filtered.OrderByDescending(a => a.PurchaseDate);
-
-            FilteredAssets = new ObservableCollection<BrandAsset>(filtered);
+            {
+                var sorted = SortService.MergeSort(
+                    filtered.ToList(),
+                    "PurchaseDate", false,
+                    "Name", true);
+                FilteredAssets = new ObservableCollection<BrandAsset>(sorted);
+            }
         }
 
         private void OnSort(object? parameter)

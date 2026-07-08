@@ -5,7 +5,6 @@ namespace DigitalAssetManager.Services
 {
     public class ThemeService
     {
-        private readonly ResourceDictionary _themeDictionary;
         private bool _isDarkTheme;
 
         public bool IsDarkTheme
@@ -19,17 +18,22 @@ namespace DigitalAssetManager.Services
             }
         }
 
-        public ThemeService()
-        {
-            _themeDictionary = new ResourceDictionary();
-            Application.Current.Resources.MergedDictionaries.Add(_themeDictionary);
-            ApplyTheme();
-        }
-
         private void ApplyTheme()
         {
             var themeName = _isDarkTheme ? "DarkTheme.xaml" : "LightTheme.xaml";
-            _themeDictionary.Source = new Uri($"Resources/{themeName}", UriKind.Relative);
+            var oldDict = Application.Current.Resources.MergedDictionaries
+                .FirstOrDefault(d => d.Source != null &&
+                    (d.Source.OriginalString.Contains("LightTheme") ||
+                     d.Source.OriginalString.Contains("DarkTheme")));
+
+            if (oldDict != null)
+                Application.Current.Resources.MergedDictionaries.Remove(oldDict);
+
+            var newDict = new ResourceDictionary
+            {
+                Source = new Uri($"Resources/{themeName}", UriKind.Relative)
+            };
+            Application.Current.Resources.MergedDictionaries.Add(newDict);
         }
     }
 }

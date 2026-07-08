@@ -6,7 +6,7 @@ namespace DigitalAssetManager.ViewModels
 {
     public class HomeViewModel : BaseViewModel
     {
-        public ICommand? AddAssetCommand { get; set; }
+        public ICommand? NavigateToAssetsCommand { get; set; }
         public ICommand RefreshCommand { get; }
 
         private int _totalAssets;

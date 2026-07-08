@@ -79,11 +79,13 @@
                           Margin="0,0,0,24" />
 
                 <WrapPanel>
-                    <Button Content="{DynamicResource Save}"
+                    <Button x:Name="SaveBtn"
+                            Content="{DynamicResource Save}"
                             Style="{DynamicResource PrimaryButtonStyle}"
                             Width="140" Margin="0,0,12,0"
                             Command="{Binding SaveCommand}" />
-                    <Button Content="{DynamicResource Cancel}"
+                    <Button x:Name="CancelBtn"
+                            Content="{DynamicResource Cancel}"
                             Style="{DynamicResource SecondaryButtonStyle}"
                             Width="140"
                             Command="{Binding CancelCommand}" />

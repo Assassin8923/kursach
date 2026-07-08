@@ -7,9 +7,9 @@
       mc:Ignorable="d"
       d:DesignHeight="600" d:DesignWidth="800"
       Background="{DynamicResource BackgroundBrush}">
-
     <Grid Margin="32">
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
@@ -22,35 +22,70 @@
 
         <Border Grid.Row="1"
                 Style="{DynamicResource CardStyle}"
-                Padding="16" Margin="0,0,0,16">
-            <WrapPanel>
-                <Button Content="{DynamicResource Add}"
-                        Style="{DynamicResource PrimaryButtonStyle}"
-                        Width="120" Margin="0,0,8,0"
-                        Command="{Binding AddCommand}" />
-                <Button Content="{DynamicResource Edit}"
-                        Style="{DynamicResource SecondaryButtonStyle}"
-                        Width="120" Margin="0,0,8,0"
-                        Command="{Binding EditCommand}" />
-                <Button Content="{DynamicResource Delete}"
-                        Style="{DynamicResource DangerButtonStyle}"
-                        Width="120" Margin="0,0,16,0"
-                        Command="{Binding DeleteCommand}" />
-                <Separator Width="1" Background="{DynamicResource BorderBrush}"
-                           Margin="0,0,16,0" />
-                <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
-                         Style="{DynamicResource TextBoxStyle}"
-                         Width="200"
-                         ToolTip="{DynamicResource Search}" />
-                <ComboBox ItemsSource="{Binding CategoryFilters}"
-                          DisplayMemberPath="DisplayName"
-                          SelectedItem="{Binding SelectedCategoryFilter}"
-                          Style="{DynamicResource ComboBoxStyle}"
-                          Width="160" Margin="8,0,0,0" />
-            </WrapPanel>
+                Padding="16" Margin="0,0,0,8">
+            <StackPanel>
+                <WrapPanel Margin="0,0,0,8">
+                    <Button x:Name="BuyBtn"
+                            Content="Купити"
+                            Style="{DynamicResource PrimaryButtonStyle}"
+                            Width="100" Margin="0,0,8,0"
+                            Command="{Binding BuyCommand}" />
+                    <Button x:Name="SellBtn"
+                            Content="Продати"
+                            Style="{DynamicResource SecondaryButtonStyle}"
+                            Width="100" Margin="0,0,16,0"
+                            Command="{Binding SellCommand}" />
+                    <Separator Width="1" Background="{DynamicResource BorderBrush}"
+                               Margin="0,0,16,0" />
+                    <TextBox x:Name="SearchBox"
+                             Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                             Style="{DynamicResource TextBoxStyle}"
+                             Width="160"
+                             ToolTip="Пошук по назві, бренду, моделі" />
+                    <ComboBox ItemsSource="{Binding CategoryFilters}"
+                              DisplayMemberPath="DisplayName"
+                              SelectedItem="{Binding SelectedCategoryFilter}"
+                              Style="{DynamicResource ComboBoxStyle}"
+                              Width="120" Margin="4,0,0,0" />
+                </WrapPanel>
+                <WrapPanel>
+                    <TextBlock Text="Ціна:" Style="{DynamicResource SecondaryTextStyle}"
+                               VerticalAlignment="Center" Margin="0,0,4,0" />
+                    <TextBox Text="{Binding MinPrice, UpdateSourceTrigger=PropertyChanged}"
+                             Style="{DynamicResource TextBoxStyle}"
+                             Width="70" Margin="0,0,4,0"
+                             ToolTip="Мін. ціна" />
+                    <TextBlock Text="—" Style="{DynamicResource SecondaryTextStyle}"
+                               VerticalAlignment="Center" Margin="0,0,4,0" />
+                    <TextBox Text="{Binding MaxPrice, UpdateSourceTrigger=PropertyChanged}"
+                             Style="{DynamicResource TextBoxStyle}"
+                             Width="70" Margin="0,0,16,0"
+                             ToolTip="Макс. ціна" />
+                    <TextBlock Text="К-сть:" Style="{DynamicResource SecondaryTextStyle}"
+                               VerticalAlignment="Center" Margin="0,0,4,0" />
+                    <TextBox Text="{Binding MinQuantity, UpdateSourceTrigger=PropertyChanged}"
+                             Style="{DynamicResource TextBoxStyle}"
+                             Width="60" Margin="0,0,4,0"
+                             ToolTip="Мін. кількість" />
+                    <TextBlock Text="—" Style="{DynamicResource SecondaryTextStyle}"
+                               VerticalAlignment="Center" Margin="0,0,4,0" />
+                    <TextBox Text="{Binding MaxQuantity, UpdateSourceTrigger=PropertyChanged}"
+                             Style="{DynamicResource TextBoxStyle}"
+                             Width="60" Margin="0,0,0,0"
+                             ToolTip="Макс. кількість" />
+                </WrapPanel>
+            </StackPanel>
         </Border>
 
-        <ListView Grid.Row="2"
+        <TextBlock Grid.Row="2"
+                   Text="{Binding FuzzySuggestion}"
+                   Foreground="{DynamicResource AccentBrush}"
+                   FontStyle="Italic"
+                   FontSize="12"
+                   Margin="4,0,0,8"
+                   Visibility="Visible" />
+
+        <ListView Grid.Row="3"
                   ItemsSource="{Binding FilteredAssets}"
                   SelectedItem="{Binding SelectedAsset}"
                   ItemContainerStyle="{DynamicResource AssetListItemStyle}"
@@ -63,7 +98,6 @@
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="2*" />
                                 <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="Auto" />
@@ -100,22 +134,11 @@
                                       Content="{DynamicResource Favorites}"
                                       Style="{DynamicResource CheckBoxStyle}"
                                       VerticalAlignment="Center"
-                                      Margin="0,0,8,0"
-                                      IsHitTestVisible="True" />
-
-                            <Button Grid.Column="5"
-                                    Content="{DynamicResource Edit}"
-                                    Style="{DynamicResource SecondaryButtonStyle}"
-                                    Padding="12,6"
-                                    FontSize="12"
-                                    Command="{Binding DataContext.EditCommand,
-                                    RelativeSource={RelativeSource AncestorType=ListView}}"
-                                    CommandParameter="{Binding}" />
+                                      Margin="0,0,8,0" />
                         </Grid>
                     </Border>
                 </DataTemplate>
             </ListView.Resources>
         </ListView>
-
     </Grid>
 </Page>
